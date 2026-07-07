@@ -1,0 +1,15 @@
+# Azure Core
+azure-identity==1.14.0
+azure-mgmt-core==1.6.0
+azure-mgmt-search==9.1.0
+azure-mgmt-storage==25.0.0
+azure-storage-blob==12.30.0
+azure-search-documents==11.5.1
+python-dotenv==1.0.0
+
+# Claude & MCP
+anthropic==0.31.0
+mcp==1.28.1
+
+# Utilities
+loguru==0.7.2
