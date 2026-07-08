@@ -1,5 +1,4 @@
 from azure.core.exceptions import ClientAuthenticationError, HttpResponseError, ResourceNotFoundError
-from azure.identity import DefaultAzureCredential
 from azure.storage.blob import BlobServiceClient
 
 CONTAINER_NAME = "test-documents"
@@ -7,7 +6,7 @@ CONTAINER_NAME = "test-documents"
 
 def _get_container_client(env):
     account_url = f"https://{env['AZURE_STORAGE_ACCOUNT_NAME']}.blob.core.windows.net"
-    service_client = BlobServiceClient(account_url=account_url, credential=DefaultAzureCredential())
+    service_client = BlobServiceClient(account_url=account_url, credential=env["AZURE_STORAGE_ACCOUNT_KEY"])
     return service_client.get_container_client(CONTAINER_NAME)
 
 
