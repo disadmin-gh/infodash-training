@@ -1,5 +1,6 @@
 from azure.core.credentials import AzureKeyCredential
-from azure.core.exceptions import ClientAuthenticationError, HttpResponseError
+from azure.core.exceptions import ClientAuthenticationError, HttpResponseError, ResourceNotFoundError
+from azure.search.documents import SearchClient
 from azure.search.documents.indexes import SearchIndexClient, SearchIndexerClient
 from azure.search.documents.indexes.models import (
     AzureOpenAIEmbeddingSkill,
@@ -194,3 +195,59 @@ def create_indexer(env):
         raise RuntimeError(f"Azure request failed ({e.status_code}) while creating indexer: {e.message}") from e
     except Exception as e:
         raise RuntimeError(f"Unexpected error while creating indexer: {e}") from e
+
+
+def query_index(env, query_text):
+    try:
+        client = SearchClient(_get_search_endpoint(env), INDEX_NAME, _get_credential(env))
+
+        results = client.search(search_text=query_text, top=5, select=["chunk_id", "parent_id", "chunk"])
+        matches = [
+            {
+                "chunk_id": result["chunk_id"],
+                "parent_id": result["parent_id"],
+                "chunk": result["chunk"],
+                "score": result["@search.score"],
+            }
+            for result in results
+        ]
+
+        print(f"Query '{query_text}' returned {len(matches)} result(s).")
+        return matches
+
+    except ClientAuthenticationError as e:
+        raise RuntimeError(f"Authentication failed while querying index: {e.message}") from e
+    except ResourceNotFoundError as e:
+        raise RuntimeError(f"Index '{INDEX_NAME}' not found: {e.message}") from e
+    except HttpResponseError as e:
+        raise RuntimeError(f"Azure request failed ({e.status_code}) while querying index: {e.message}") from e
+    except Exception as e:
+        raise RuntimeError(f"Unexpected error while querying index: {e}") from e
+
+
+def get_indexer_status(env):
+    try:
+        client = SearchIndexerClient(_get_search_endpoint(env), _get_credential(env))
+
+        status = client.get_indexer_status(INDEXER_NAME)
+        last_result = status.last_result
+
+        info = {
+            "indexer_status": status.status,
+            "last_run_status": last_result.status if last_result else None,
+            "item_count": last_result.item_count if last_result else None,
+            "failed_item_count": last_result.failed_item_count if last_result else None,
+            "errors": [error.error_message for error in last_result.errors] if last_result and last_result.errors else [],
+        }
+
+        print(f"Indexer '{INDEXER_NAME}' status: {info['indexer_status']}")
+        return info
+
+    except ClientAuthenticationError as e:
+        raise RuntimeError(f"Authentication failed while getting indexer status: {e.message}") from e
+    except ResourceNotFoundError as e:
+        raise RuntimeError(f"Indexer '{INDEXER_NAME}' not found: {e.message}") from e
+    except HttpResponseError as e:
+        raise RuntimeError(f"Azure request failed ({e.status_code}) while getting indexer status: {e.message}") from e
+    except Exception as e:
+        raise RuntimeError(f"Unexpected error while getting indexer status: {e}") from e
